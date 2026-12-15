@@ -4,9 +4,9 @@ name: Contributors Sync
 # between the contributors markers from the GitHub contributors API
 # (humans only, most commits first) and opens a PR when it changed.
 # Runs on every push to main, weekly, and on demand.
-# Main is protected, so GITHUB_TOKEN cannot push. SYNC_TOKEN is a fine-grained
-# PAT with Contents and Pull requests write access. The PAT opens a PR so CI
-# runs, then auto-merge lands it when the required checks pass.
+# Main is protected, so the workflow grants GITHUB_TOKEN contents and pull
+# requests write access and opens a PR. CI runs, then auto-merge lands it
+# when the required checks pass.
 on:
   push:
     branches:
@@ -16,7 +16,8 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
+  pull-requests: write
 
 concurrency:
   group: contributors-sync
@@ -28,17 +29,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
-      contents: read
+      contents: write
+      pull-requests: write
     steps:
-      - name: Check sync token
-        env:
-          SYNC_TOKEN: ${{ secrets.SYNC_TOKEN }}
-        run: |
-          if [ -z "$SYNC_TOKEN" ]; then
-            echo "::error::SYNC_TOKEN is not set. Add a fine-grained PAT with Contents and Pull requests write access."
-            exit 1
-          fi
-
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: 0
@@ -83,7 +76,7 @@ jobs:
 
       - name: Open or update the sync PR
         env:
-          GH_TOKEN: ${{ secrets.SYNC_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
           PR_BODY: "Regenerates the contributors wall from the GitHub contributors API."
         run: |
           bash scripts/sync-automation-pr.sh \
